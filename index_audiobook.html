@@ -282,6 +282,28 @@ body {
   font-family: Arial, sans-serif;
   min-height: 1em;
 }
+
+.note-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.btn-send {
+  background: #4a3728;
+  color: #f5f1eb;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 14px;
+  font-size: 0.76rem;
+  font-family: Arial, sans-serif;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.btn-send:hover { background: #8b6914; }
+.btn-send:disabled { background: #bbb; cursor: default; }
 </style>
 </head>
 <body>
@@ -833,14 +855,15 @@ function getOrCreateNoteArea(anchorId, file) {
     noteEl.className = 'note-area';
     const saved = localStorage.getItem('vnote_' + file) || '';
     noteEl.innerHTML =
-      '<label>✏️ Anotação sobre este áudio (salvo no seu navegador)</label>' +
-      '<textarea placeholder="Ex: pronúncia errada em 1:30 · nome incorreto no minuto 2...">' +
+      '<label>✏️ Anotação sobre este áudio</label>' +
+      '<textarea id="note-ta-' + anchorId + '" placeholder="Ex: pronúncia errada em 1:30 · nome incorreto no minuto 2...">' +
       saved.replace(/</g,'&lt;') + '</textarea>' +
-      '<div class="note-saved" id="note-saved-' + anchorId + '"></div>';
+      '<div class="note-footer">' +
+      '<span class="note-saved" id="note-saved-' + anchorId + '"></span>' +
+      '<button class="btn-send" id="note-btn-' + anchorId + '" onclick="sendNote(\'' + file + '\',\'' + anchorId + '\')">Enviar anotação ↗</button>' +
+      '</div>';
     noteEl.querySelector('textarea').addEventListener('input', function() {
       localStorage.setItem('vnote_' + file, this.value);
-      const ind = document.getElementById('note-saved-' + anchorId);
-      if (ind) { ind.textContent = 'salvo ✓'; setTimeout(() => { ind.textContent = ''; }, 1600); }
     });
     const anchor = document.getElementById(anchorId);
     if (anchor) anchor.insertAdjacentElement('afterend', noteEl);
@@ -875,6 +898,32 @@ function playPart(file, title, btnId) {
   if (parentArticle) {
     getOrCreateNoteArea(parentArticle.id, file).style.display = 'block';
   }
+}
+
+function sendNote(file, anchorId) {
+  const ta  = document.getElementById('note-ta-' + anchorId);
+  const btn = document.getElementById('note-btn-' + anchorId);
+  const ind = document.getElementById('note-saved-' + anchorId);
+  const text = ta ? ta.value.trim() : '';
+  if (!text) { if (ind) { ind.textContent = 'escreva algo antes de enviar'; setTimeout(() => { ind.textContent = ''; }, 2000); } return; }
+  btn.disabled = true;
+  btn.textContent = 'Enviando…';
+  fetch('/api/note', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ audio: file, nota: text })
+  })
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(() => {
+    btn.textContent = 'Enviado ✓';
+    if (ind) ind.textContent = '';
+    localStorage.removeItem('vnote_' + file);
+  })
+  .catch(() => {
+    btn.disabled = false;
+    btn.textContent = 'Enviar anotação ↗';
+    if (ind) { ind.textContent = 'Erro ao enviar — tente novamente'; setTimeout(() => { ind.textContent = ''; }, 3000); }
+  });
 }
 
 audio.addEventListener('ended', () => {
