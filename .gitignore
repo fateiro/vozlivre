@@ -1,0 +1,40 @@
+# ── Credenciais GCP (NUNCA commitar) ─────────────────────────────────────────
+*.json
+!package.json
+
+# ── Conteúdo gerado / protegido ───────────────────────────────────────────────
+audio_gerado/
+*_TTS_Processado.txt
+*_TTS.txt
+*.pdf
+resultado_audiobook.zip
+
+# ── Arquivos temporários do pipeline ─────────────────────────────────────────
+sumario_extraido.txt
+sumario_extra.txt
+roman_contexts.txt
+words_to_evaluate.txt
+pdf_debug.log
+test_output.txt
+test_pypdf_output.txt
+Glossario_Fonetico.md
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# ── IDEs / sistema ────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# ── Claude Code (sessões privadas) ───────────────────────────────────────────
+.claude/

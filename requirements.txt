@@ -1,0 +1,9 @@
+# PDF parsing
+PyMuPDF>=1.23.0
+pypdf>=4.0.0
+
+# Google Cloud Text-to-Speech
+google-cloud-texttospeech>=2.16.0
+
+# Web interface
+flask>=3.0.0

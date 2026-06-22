@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V LinCog — Índice do Audiobook</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: Georgia, 'Times New Roman', serif;
+  background: #f5f1eb;
+  color: #2c2517;
+  padding-top: 120px;
+}
+
+/* ── Player fixo no topo ── */
+#player-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: #2c2517;
+  color: #f5f1eb;
+  padding: 10px 20px 12px;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+}
+
+#now-playing {
+  font-size: 0.76rem;
+  color: #c9a96e;
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 6px;
+  min-height: 1em;
+}
+
+#main-audio {
+  width: 100%;
+  height: 36px;
+  accent-color: #c9a96e;
+}
+
+/* ── Layout central ── */
+.container {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 30px 20px 80px;
+}
+
+/* ── Cabeçalho do livro ── */
+.book-header {
+  text-align: center;
+  margin-bottom: 36px;
+  padding-bottom: 22px;
+  border-bottom: 2px solid #8b6914;
+}
+
+.book-header h1 {
+  font-size: 1.45rem;
+  color: #4a3728;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+
+.book-header p {
+  font-size: 0.82rem;
+  color: #888;
+  font-style: italic;
+}
+
+.toc-label {
+  font-size: 0.72rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #8b6914;
+  margin-bottom: 16px;
+  font-family: Arial, sans-serif;
+}
+
+/* ── Entrada especial (Apresentação / Sobre os Autores) ── */
+.entry-special {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  margin-bottom: 6px;
+  background: #ede9df;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid #d9cdb8;
+  transition: background 0.18s, border-color 0.18s;
+}
+.entry-special:hover { background: #e0d4b8; border-color: #c9a96e; }
+.entry-special.playing { background: #f0e8d0; border-color: #c0392b; }
+
+.entry-special .title {
+  font-weight: bold;
+  font-size: 0.93rem;
+}
+
+.entry-special .authors {
+  font-size: 0.78rem;
+  color: #888;
+  font-style: italic;
+  margin-top: 2px;
+}
+
+.play-arrow {
+  color: #8b6914;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  margin-left: 12px;
+}
+
+/* ── Cabeçalho de seção ── */
+.section-header {
+  margin: 30px 0 4px;
+  padding: 14px 16px;
+  background: #4a3728;
+  color: #f5f1eb;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-header-text { flex: 1; }
+
+.section-num {
+  font-size: 0.68rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #c9a96e;
+  font-family: Arial, sans-serif;
+  margin-bottom: 3px;
+}
+
+.section-name {
+  font-size: 0.97rem;
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.btn-section {
+  flex-shrink: 0;
+  background: #c9a96e;
+  color: #2c2517;
+  border: none;
+  border-radius: 50%;
+  width: 36px; height: 36px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.18s;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: bold;
+}
+.btn-section:hover { background: #e8c97a; }
+.btn-section.playing { background: #c0392b; color: white; }
+
+/* ── Artigo ── */
+.article {
+  display: flex;
+  align-items: flex-start;
+  padding: 9px 12px;
+  margin: 2px 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+.article:hover { background: #ede9df; border-color: #d9cdb8; }
+.article.playing { background: #f0e8d0; border-color: #c9a96e; }
+
+.article-pg {
+  flex-shrink: 0;
+  width: 32px;
+  font-size: 0.72rem;
+  color: #bbb;
+  padding-top: 3px;
+  text-align: right;
+  margin-right: 12px;
+  font-family: Arial, sans-serif;
+}
+
+.article-body { flex: 1; }
+
+.article-title {
+  font-size: 0.90rem;
+  color: #2c2517;
+  line-height: 1.42;
+  cursor: default;
+}
+
+.article.clickable .article-title {
+  cursor: pointer;
+  color: #4a3728;
+}
+.article.clickable:hover .article-title { color: #8b6914; }
+
+.article-authors {
+  font-size: 0.76rem;
+  color: #999;
+  font-style: italic;
+  margin-top: 3px;
+}
+
+/* Botões de parte */
+.parts {
+  display: flex;
+  gap: 7px;
+  margin-top: 7px;
+  flex-wrap: wrap;
+}
+
+.btn-part {
+  background: #8b6914;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 11px;
+  font-size: 0.76rem;
+  font-family: Arial, sans-serif;
+  cursor: pointer;
+  transition: background 0.18s;
+  display: flex; align-items: center; gap: 5px;
+}
+.btn-part:hover { background: #c9a96e; color: #2c2517; }
+.btn-part.playing { background: #c0392b; }
+
+/* ── Separador de seção ── */
+.section-divider {
+  border: none;
+  border-top: 1px solid #d9cdb8;
+  margin: 6px 0;
+}
+</style>
+</head>
+<body>
+
+<!-- ▶ Player fixo no topo -->
+<div id="player-bar">
+  <div id="now-playing">— clique em um título para ouvir —</div>
+  <audio id="main-audio" controls></audio>
+</div>
+
+<div class="container">
+
+  <!-- Cabeçalho -->
+  <div class="book-header">
+    <h1>Entre Vozes e Olhares:<br>Linguagem, Cognição e Inclusão</h1>
+    <p>V Simpósio Internacional sobre Linguagem e Cognição · V LinCog · IEA-USP · 2024<br>
+    Organização: Cristina Lopomo Defendi, Maria Célia Lima-Hernandes, Fraulein Vidigal de Paula,<br>Renata Barbosa Vicente e Mônica Maria Soares Santos</p>
+  </div>
+
+  <div class="toc-label">Sumário — Índice do Audiobook</div>
+
+  <!-- ── Apresentação Geral ─────────────────────────────────── -->
+  <div class="entry-special" id="e-apres" onclick="playSingle('00_Apresentacao_Geral.mp3','Apresentação geral','e-apres')">
+    <div>
+      <div class="title">Apresentação geral</div>
+      <div class="authors">Cristina Lopomo Defendi, Maria Célia Lima-Hernandes, Fraulein Vidigal de Paula, Renata Barbosa Vicente e Mônica Maria Soares Santos</div>
+    </div>
+    <span class="play-arrow">▶</span>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SEÇÃO 1 — Entre vozes e olhares
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-header">
+    <div class="section-header-text">
+      <div class="section-num">Seção 1</div>
+      <div class="section-name">Entre vozes e olhares: narrativas de abertura</div>
+    </div>
+    <button class="btn-section" id="s1" onclick="playSingle('00_Secao_1_Titulo_Entre_Vozes_e_Olhares.mp3','Seção 1 — Entre vozes e olhares','s1')" title="Ouvir título da seção">▶</button>
+  </div>
+
+  <div class="article clickable" id="s1a1" onclick="playSingle('Secao_1_Artigo_01_Audio_1_Mesa_de_abertura_do_evento_LinCog.mp3','Áudio 1: Mesa de abertura do evento LinCog','s1a1')">
+    <div class="article-pg">14</div>
+    <div class="article-body">
+      <div class="article-title">Áudio 1: Mesa de abertura do evento LinCog</div>
+      <div class="article-authors">Marli Quadros Leite; Fraulein Vidigal de Paula e Cristina Lopomo Defendi; Marcos da Costa; Silvia Grecco; Carlos Eduardo Procópio; Bernadete Angelina Gatti; Susana Inês Cordoba de Torresi</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s1a2" onclick="playSingle('Secao_1_Artigo_02_Audio_2_Conferencia_inaugural.mp3','Áudio 2: Conferência inaugural','s1a2')">
+    <div class="article-pg">14</div>
+    <div class="article-body">
+      <div class="article-title">Áudio 2: Conferência inaugural</div>
+      <div class="article-authors">Cleyton Ferrarini (mediação), José Vitor Hansen, Gelson Inácio dos Santos e Fabiana Bonilha</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s1a3" onclick="playSingle('Secao_1_Artigo_03_Arte_de_Karen_Montija.mp3','Arte de Karen Montija: entre visível e invisível','s1a3')">
+    <div class="article-pg">15</div>
+    <div class="article-body">
+      <div class="article-title">Arte de Karen Montija: entre visível e invisível</div>
+      <div class="article-authors">Paulo Eduardo Capel Cardoso</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SEÇÃO 2 — Caminhos da inclusão
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-header">
+    <div class="section-header-text">
+      <div class="section-num">Seção 2</div>
+      <div class="section-name">Caminhos da inclusão: diálogos com instituições parceiras</div>
+    </div>
+    <button class="btn-section" id="s2" onclick="playSingle('00_Secao_2_Titulo_Caminhos_da_Inclusao.mp3','Seção 2 — Caminhos da inclusão','s2')" title="Ouvir título da seção">▶</button>
+  </div>
+
+  <div class="article clickable" id="s2a1" onclick="playSingle('Secao_2_Artigo_01_Apresentacao_de_instituicoes_parceiras.mp3','Apresentação de instituições parceiras','s2a1')">
+    <div class="article-pg">18</div>
+    <div class="article-body">
+      <div class="article-title">Apresentação de instituições parceiras</div>
+      <div class="article-authors">Paulo Eduardo Capel Cardoso</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s2a2" onclick="playSingle('Secao_2_Artigo_02_Laramara.mp3','Laramara: do bebê à pessoa idosa','s2a2')">
+    <div class="article-pg">20</div>
+    <div class="article-body">
+      <div class="article-title">Laramara: do bebê à pessoa idosa, mais de três décadas de ações especializadas e de inclusão social voltadas às pessoas com deficiência visual</div>
+      <div class="article-authors">Eliana Maria Ormelezi</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s2a3" onclick="playSingle('Secao_2_Artigo_03_Centro_de_Reabilitacao_Visual.mp3','Centro de Reabilitação Visual – Instituto dos Cegos de São José do Rio Preto-SP','s2a3')">
+    <div class="article-pg">24</div>
+    <div class="article-body">
+      <div class="article-title">Centro de Reabilitação Visual – Instituto dos Cegos de São José do Rio Preto-SP</div>
+      <div class="article-authors">Milena Perpetua da Silva Bertoni Romera</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s2a4" onclick="playSingle('Secao_2_Artigo_04_Fundacao_Dorina_Nowill_para_Cegos.mp3','Fundação Dorina Nowill para Cegos','s2a4')">
+    <div class="article-pg">29</div>
+    <div class="article-body">
+      <div class="article-title">Fundação Dorina Nowill para Cegos</div>
+      <div class="article-authors">Danielle Freitas Silva</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s2a5" onclick="playSingle('Secao_2_Artigo_05_Instituto_Jundiaiense_Luiz_Braille.mp3','Instituto Jundiaiense Luiz Braille','s2a5')">
+    <div class="article-pg">31</div>
+    <div class="article-body">
+      <div class="article-title">Instituto Jundiaiense Luiz Braille</div>
+      <div class="article-authors">Everton Godim</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s2a6" onclick="playSingle('Secao_2_Artigo_06_Lar_das_Mocas_Cegas.mp3','Lar das Moças Cegas: Instituição Mantenedora do CERDV','s2a6')">
+    <div class="article-pg">32</div>
+    <div class="article-body">
+      <div class="article-title">Lar das Moças Cegas: Instituição Mantenedora do Centro de Educação e Reabilitação para Deficientes Visuais (CERDV)</div>
+      <div class="article-authors">Marta da Cruz Valdívia Camargo</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s2a7" onclick="playSingle('Secao_2_Artigo_07_Relato_de_praticas_de_instituicoes_especializadas.mp3','Relato de práticas de instituições especializadas: CEDV','s2a7')">
+    <div class="article-pg">36</div>
+    <div class="article-body">
+      <div class="article-title">Relato de práticas de instituições especializadas: Lar das Moças Cegas Centro Especializado em Deficiência Visual (CEDV)</div>
+      <div class="article-authors">Natália da Silva Ferreira</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SEÇÃO 3 — Perspectivas e intersecções
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-header">
+    <div class="section-header-text">
+      <div class="section-num">Seção 3</div>
+      <div class="section-name">Perspectivas e intersecções: diálogos sobre cognição, linguagem e inclusão</div>
+    </div>
+    <button class="btn-section" id="s3" onclick="playSingle('00_Secao_3_Titulo_Perspectivas_e_Interseccoes.mp3','Seção 3 — Perspectivas e intersecções','s3')" title="Ouvir título da seção">▶</button>
+  </div>
+
+  <div class="article clickable" id="s3a1" onclick="playSingle('Secao_3_Artigo_01_Cognicao_social_sociocognicao.mp3','Cognição social/sociocognição','s3a1')">
+    <div class="article-pg">40</div>
+    <div class="article-body">
+      <div class="article-title">Cognição social/sociocognição: notas sobre a natureza social da cognição nos estudos da linguagem</div>
+      <div class="article-authors">Edwiges Maria Morato</div>
+    </div>
+  </div>
+
+  <div class="article" id="s3a2">
+    <div class="article-pg">46</div>
+    <div class="article-body">
+      <div class="article-title">Desafios da avaliação das funções cognitivas em pessoas com restrições sensoriais</div>
+      <div class="article-authors">Antonio de Pádua Serafim</div>
+      <div class="parts">
+        <button class="btn-part" id="s3a2p1" onclick="playPart('Secao_3_Artigo_02_Desafios_da_avaliacao_das_funcoes_cognitivas_Parte1.mp3','Desafios da avaliação das funções cognitivas — Parte 1','s3a2p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s3a2p2" onclick="playPart('Secao_3_Artigo_02_Desafios_da_avaliacao_das_funcoes_cognitivas_Parte2.mp3','Desafios da avaliação das funções cognitivas — Parte 2','s3a2p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article" id="s3a3">
+    <div class="article-pg">54</div>
+    <div class="article-body">
+      <div class="article-title">Escrever entre línguas: ortografia e outridades no português língua de herança</div>
+      <div class="article-authors">Andreia Sanchez Moroni</div>
+      <div class="parts">
+        <button class="btn-part" id="s3a3p1" onclick="playPart('Secao_3_Artigo_03_Escrever_entre_linguas_Parte1.mp3','Escrever entre línguas — Parte 1','s3a3p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s3a3p2" onclick="playPart('Secao_3_Artigo_03_Escrever_entre_linguas_Parte2.mp3','Escrever entre línguas — Parte 2','s3a3p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article" id="s3a4">
+    <div class="article-pg">61</div>
+    <div class="article-body">
+      <div class="article-title">Línguas de herança como produto do contato linguístico</div>
+      <div class="article-authors">Camila de Lira Santos</div>
+      <div class="parts">
+        <button class="btn-part" id="s3a4p1" onclick="playPart('Secao_3_Artigo_04_Linguas_de_heranca_como_produto_Parte1.mp3','Línguas de herança como produto — Parte 1','s3a4p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s3a4p2" onclick="playPart('Secao_3_Artigo_04_Linguas_de_heranca_como_produto_Parte2.mp3','Línguas de herança como produto — Parte 2','s3a4p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article" id="s3a5">
+    <div class="article-pg">69</div>
+    <div class="article-body">
+      <div class="article-title">Complexidade e percepção em leitura secundada por audiodescrição: um estudo com ressonância magnética funcional</div>
+      <div class="article-authors">Mariana Nucci Penteado, Hernán Joel Cervantes Rodríguez e Cristina Lopomo Defendi</div>
+      <div class="parts">
+        <button class="btn-part" id="s3a5p1" onclick="playPart('Secao_3_Artigo_05_Complexidade_e_percepcao_em_leitura_Parte1.mp3','Complexidade e percepção em leitura — Parte 1','s3a5p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s3a5p2" onclick="playPart('Secao_3_Artigo_05_Complexidade_e_percepcao_em_leitura_Parte2.mp3','Complexidade e percepção em leitura — Parte 2','s3a5p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s3a6" onclick="playSingle('Secao_3_Artigo_06_Metaforas_situadas_e_gatilhos_mentais.mp3','Metáforas situadas e gatilhos mentais','s3a6')">
+    <div class="article-pg">77</div>
+    <div class="article-body">
+      <div class="article-title">Metáforas situadas e gatilhos mentais: um olhar sobre cegos congênitos e videntes</div>
+      <div class="article-authors">Renata Barbosa Vicente e Maria Célia Lima-Hernandes</div>
+    </div>
+  </div>
+
+  <div class="article" id="s3a7">
+    <div class="article-pg">82</div>
+    <div class="article-body">
+      <div class="article-title">Aprendizado do Braille por mulheres com cegueira adquirida: desafios educacionais e sociais</div>
+      <div class="article-authors">Mônica Maria Soares Santos</div>
+      <div class="parts">
+        <button class="btn-part" id="s3a7p1" onclick="playPart('Secao_3_Artigo_07_Aprendizado_do_Braille_por_mulheres_Parte1.mp3','Aprendizado do Braille por mulheres — Parte 1','s3a7p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s3a7p2" onclick="playPart('Secao_3_Artigo_07_Aprendizado_do_Braille_por_mulheres_Parte2.mp3','Aprendizado do Braille por mulheres — Parte 2','s3a7p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s3a8" onclick="playSingle('Secao_3_Artigo_08_Contexto_de_pessoas_cegas_congenitas.mp3','Contexto de pessoas cegas congênitas em comparação a pessoas com baixa visão','s3a8')">
+    <div class="article-pg">89</div>
+    <div class="article-body">
+      <div class="article-title">Contexto de pessoas cegas congênitas em comparação a pessoas com baixa visão</div>
+      <div class="article-authors">Keli Roberta Mariano Matheus</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s3a9" onclick="playSingle('Secao_3_Artigo_09_O_olhar_sobre_a_propria_deficiencia.mp3','O olhar sobre a própria deficiência','s3a9')">
+    <div class="article-pg">93</div>
+    <div class="article-body">
+      <div class="article-title">O olhar sobre a própria deficiência como estratégia de desconstrução do capacitismo interiorizado</div>
+      <div class="article-authors">Sueli Yngaunis</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s3a10" onclick="playSingle('Secao_3_Artigo_10_Adaptacao_de_jogos_para_pessoas.mp3','Adaptação de jogos para pessoas com deficiência visual','s3a10')">
+    <div class="article-pg">99</div>
+    <div class="article-body">
+      <div class="article-title">Adaptação de jogos para pessoas com deficiência visual</div>
+      <div class="article-authors">Rachel Maria Campos Menezes de Moraes e Lindiane Faria do Nascimento</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s3a11" onclick="playSingle('Secao_3_Artigo_11_Audio_3_Politicas_cientificas_e_politicas_publicas.mp3','Áudio 3: Políticas científicas e políticas públicas de acessibilidade e inclusão','s3a11')">
+    <div class="article-pg">105</div>
+    <div class="article-body">
+      <div class="article-title">Áudio 3: Políticas científicas e políticas públicas de acessibilidade e inclusão</div>
+      <div class="article-authors">Ignacio Maria Poveda, Ana Maria Fonseca Almeida e Ghisleine Trigo Silveira</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s3a12" onclick="playSingle('Secao_3_Artigo_12_Audio_4_Tecnologia_assistiva_a_servico.mp3','Áudio 4: Tecnologia assistiva a serviço da qualidade de vida','s3a12')">
+    <div class="article-pg"></div>
+    <div class="article-body">
+      <div class="article-title">Áudio 4: Tecnologia assistiva a serviço da qualidade de vida da pessoa com deficiência visual</div>
+      <div class="article-authors">Paulo Capel e Marcelo Mikley</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s3a13" onclick="playSingle('Secao_3_Artigo_13_Audio_5_Condicoes_oftalmologicas.mp3','Áudio 5: Condições oftalmológicas que podem levar à cegueira infantil','s3a13')">
+    <div class="article-pg"></div>
+    <div class="article-body">
+      <div class="article-title">Áudio 5: Condições oftalmológicas que podem levar à cegueira infantil</div>
+      <div class="article-authors">Everton Gondim</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SEÇÃO 4 — Interfaces do saber
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-header">
+    <div class="section-header-text">
+      <div class="section-num">Seção 4</div>
+      <div class="section-name">Interfaces do saber: linguagem, cognição e cultura em debate</div>
+    </div>
+    <button class="btn-section" id="s4" onclick="playSingle('00_Secao_4_Titulo_Interfaces_do_Saber.mp3','Seção 4 — Interfaces do saber','s4')" title="Ouvir título da seção">▶</button>
+  </div>
+
+  <div class="article clickable" id="s4a1" onclick="playSingle('Secao_4_Artigo_01_Uma_analise_dos_recursos_sintaticos.mp3','Uma análise dos recursos sintáticos presentes na arquitetura de "Missa do Galo"','s4a1')">
+    <div class="article-pg">107</div>
+    <div class="article-body">
+      <div class="article-title">Uma análise dos recursos sintáticos presentes na arquitetura de "Missa do Galo" de Machado de Assis</div>
+      <div class="article-authors">Gabriela Cardoso Generato e Cristina Lopomo Defendi</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a2" onclick="playSingle('Secao_4_Artigo_02_Analise_funcional_dos_usos_de_longe_de.mp3','Análise funcional dos usos de longe de em língua portuguesa funcional','s4a2')">
+    <div class="article-pg">113</div>
+    <div class="article-body">
+      <div class="article-title">Análise funcional dos usos de <em>longe de</em> em língua portuguesa funcional</div>
+      <div class="article-authors">Gláucia dos Santos Nogueira</div>
+    </div>
+  </div>
+
+  <div class="article" id="s4a3">
+    <div class="article-pg">119</div>
+    <div class="article-body">
+      <div class="article-title">Música, linguagem e neuroplasticidade no envelhecimento: implicações para a reabilitação cognitiva na Doença de Alzheimer</div>
+      <div class="article-authors">Mônica Maria Soares Santos</div>
+      <div class="parts">
+        <button class="btn-part" id="s4a3p1" onclick="playPart('Secao_4_Artigo_03_Musica_linguagem_e_neuroplasticidade_Parte1.mp3','Música, linguagem e neuroplasticidade — Parte 1','s4a3p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s4a3p2" onclick="playPart('Secao_4_Artigo_03_Musica_linguagem_e_neuroplasticidade_Parte2.mp3','Música, linguagem e neuroplasticidade — Parte 2','s4a3p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article" id="s4a4">
+    <div class="article-pg">126</div>
+    <div class="article-body">
+      <div class="article-title">Metáfora conceptual em charges políticas: o papel das informações visuais na construção do sentido</div>
+      <div class="article-authors">Maria Eduarda de Oliveira Alves e Jan Edson Rodrigues Leite</div>
+      <div class="parts">
+        <button class="btn-part" id="s4a4p1" onclick="playPart('Secao_4_Artigo_04_Metafora_conceptual_em_charges_politicas_Parte1.mp3','Metáfora conceptual em charges políticas — Parte 1','s4a4p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s4a4p2" onclick="playPart('Secao_4_Artigo_04_Metafora_conceptual_em_charges_politicas_Parte2.mp3','Metáfora conceptual em charges políticas — Parte 2','s4a4p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a5" onclick="playSingle('Secao_4_Artigo_05_A_aquisicao_da_linguagem_e_a_apraxia.mp3','A aquisição da linguagem e a apraxia de fala na infância','s4a5')">
+    <div class="article-pg">134</div>
+    <div class="article-body">
+      <div class="article-title">A aquisição da linguagem e a apraxia de fala na infância − perspectivas teóricas</div>
+      <div class="article-authors">Renata Teixeira da Vitória Libotti</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a6" onclick="playSingle('Secao_4_Artigo_06_Leitura_e_cognicao_processos_de_desenvolvimento.mp3','Leitura e cognição: processos de desenvolvimento da aquisição lexical','s4a6')">
+    <div class="article-pg">141</div>
+    <div class="article-body">
+      <div class="article-title">Leitura e cognição: processos de desenvolvimento da aquisição lexical</div>
+      <div class="article-authors">Gleibson Giorge Silva do Nascimento</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a7" onclick="playSingle('Secao_4_Artigo_07_Processamento_linguistico_visual_da_espacialidade.mp3','Processamento linguístico-visual da espacialidade no português brasileiro','s4a7')">
+    <div class="article-pg">146</div>
+    <div class="article-body">
+      <div class="article-title">Processamento linguístico-visual da espacialidade no português brasileiro</div>
+      <div class="article-authors">Samara Hellenn Juvito da Costa, Jan Edson Rodrigues Leite e Maria Beatriz Lourenço de Macedo Silva</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a8" onclick="playSingle('Secao_4_Artigo_08_O_bilinguismo_como_um_fator_de_reserva_cognitiva.mp3','O bilinguismo como um fator de reserva cognitiva em casos de Alzheimer','s4a8')">
+    <div class="article-pg">151</div>
+    <div class="article-body">
+      <div class="article-title">O bilinguismo como um fator de reserva cognitiva em casos de Alzheimer</div>
+      <div class="article-authors">Isabella Silva Cantos e Maria Célia Lima-Hernandes</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a9" onclick="playSingle('Secao_4_Artigo_09_A_influencia_da_oralidade_na_escrita.mp3','A influência da oralidade na escrita: marcas linguísticas na produção de alunos','s4a9')">
+    <div class="article-pg">156</div>
+    <div class="article-body">
+      <div class="article-title">A influência da oralidade na escrita: marcas linguísticas na produção de alunos do ensino secundário em Moçambique</div>
+      <div class="article-authors">Mônica Maria Soares Santos e Simão João Gonhamo Cuboia</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a10" onclick="playSingle('Secao_4_Artigo_10_Cognicao_multimodal_na_era_digital.mp3','Cognição multimodal na era digital: fotografia e poesia no Instagram','s4a10')">
+    <div class="article-pg">161</div>
+    <div class="article-body">
+      <div class="article-title">Cognição multimodal na era digital: a relação entre fotografia e poesia no Instagram a partir de uma análise do perfil @cronicadafoto</div>
+      <div class="article-authors">Yuri Deus Correa de Arruda</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a11" onclick="playSingle('Secao_4_Artigo_11_Processamento_de_metaforas_nominais.mp3','Processamento de metáforas nominais: um estudo de eye-tracking','s4a11')">
+    <div class="article-pg">166</div>
+    <div class="article-body">
+      <div class="article-title">Processamento de metáforas nominais: um estudo de eye-tracking</div>
+      <div class="article-authors">Gisele Rodrigues Abrantes</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a12" onclick="playSingle('Secao_4_Artigo_12_Objetificacao_do_corpo_feminino.mp3','Objetificação do corpo feminino: uma análise a partir de metáforas visuais','s4a12')">
+    <div class="article-pg">171</div>
+    <div class="article-body">
+      <div class="article-title">Objetificação do corpo feminino: uma análise a partir de metáforas visuais</div>
+      <div class="article-authors">Denise Sousa dos Santos</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a13" onclick="playSingle('Secao_4_Artigo_13_Sororidade_lusofona_construcao_da_relacao.mp3','Sororidade lusófona: construção da relação entre Capitu e Maria Eduarda','s4a13')">
+    <div class="article-pg">175</div>
+    <div class="article-body">
+      <div class="article-title">Sororidade lusófona: construção da relação entre Capitu e Maria Eduarda em <em>Madame</em>, de Maria Velho da Costa</div>
+      <div class="article-authors">Gabriela de Azevedo Zanni e Kelly Mendes Lima</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a14" onclick="playSingle('Secao_4_Artigo_14_A_perspectiva_sociocognitiva_discursiva_e_critica.mp3','A perspectiva sociocognitiva-discursiva e crítica nos estudos da linguagem','s4a14')">
+    <div class="article-pg">181</div>
+    <div class="article-body">
+      <div class="article-title">A perspectiva sociocognitiva-discursiva e crítica nos estudos da linguagem: gerando inteligibilidades sobre temas contemporâneos</div>
+      <div class="article-authors">Tânia Gastão Saliés</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a15" onclick="playSingle('Secao_4_Artigo_15_Os_livros_e_as_novas_tecnologias_no_ensino.mp3','Os livros e as novas tecnologias no ensino de língua portuguesa','s4a15')">
+    <div class="article-pg">187</div>
+    <div class="article-body">
+      <div class="article-title">Os livros e as novas tecnologias no ensino de língua portuguesa: um estudo na EAC e no CEN em Moçambique</div>
+      <div class="article-authors">Mônica Maria Soares Santos e Leonardo Mascarenhas Manuel</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a16" onclick="playSingle('Secao_4_Artigo_16_Inter_relacoes_no_contexto_de_aculturamento.mp3','Inter-relações no contexto de aculturamento por meio da Casa Brasil Liechtenstein','s4a16')">
+    <div class="article-pg">193</div>
+    <div class="article-body">
+      <div class="article-title">Inter-relações no contexto de aculturamento por meio da Casa Brasil Liechtenstein: expansão do contato linguístico</div>
+      <div class="article-authors">Lucilene Lisboa Rehberg</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a17" onclick="playSingle('Secao_4_Artigo_17_Intimidade_desencarnada_estudo_da_categoria_ghosting.mp3','Intimidade desencarnada: estudo da categoria ghosting','s4a17')">
+    <div class="article-pg">200</div>
+    <div class="article-body">
+      <div class="article-title">Intimidade desencarnada: estudo da categoria ghosting à luz da análise sociocognitiva e crítica do discurso</div>
+      <div class="article-authors">José Mauro Ferreira Pinheiro</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a18" onclick="playSingle('Secao_4_Artigo_18_Terror_e_humor_na_producao_de_memes.mp3','Terror e humor na produção de memes na pandemia','s4a18')">
+    <div class="article-pg">204</div>
+    <div class="article-body">
+      <div class="article-title">Terror e humor na produção de memes na pandemia: um estudo sobre recategorização no enfrentamento da crise na saúde</div>
+      <div class="article-authors">Carolina de Mello Decco</div>
+    </div>
+  </div>
+
+  <div class="article" id="s4a19">
+    <div class="article-pg">210</div>
+    <div class="article-body">
+      <div class="article-title">Aproximação às questões de assimilação de conteúdos e inibição de aprendizagem: caso do português na Guiné-Bissau</div>
+      <div class="article-authors">Isnaba Tique</div>
+      <div class="parts">
+        <button class="btn-part" id="s4a19p1" onclick="playPart('Secao_4_Artigo_19_Aproximacao_as_questoes_de_assimilacao_de_conteudos_Parte1.mp3','Aproximação às questões de assimilação de conteúdos — Parte 1','s4a19p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s4a19p2" onclick="playPart('Secao_4_Artigo_19_Aproximacao_as_questoes_de_assimilacao_de_conteudos_Parte2.mp3','Aproximação às questões de assimilação de conteúdos — Parte 2','s4a19p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article" id="s4a20">
+    <div class="article-pg">219</div>
+    <div class="article-body">
+      <div class="article-title">A multissensorialidade de pessoas cegas congênitas e a percepção de cores na audiodescrição de livros ilustrados</div>
+      <div class="article-authors">Adriana da Paixão Santos</div>
+      <div class="parts">
+        <button class="btn-part" id="s4a20p1" onclick="playPart('Secao_4_Artigo_20_A_multissensorialidade_de_pessoas_cegas_congenitas_Parte1.mp3','A multissensorialidade de pessoas cegas congênitas — Parte 1','s4a20p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s4a20p2" onclick="playPart('Secao_4_Artigo_20_A_multissensorialidade_de_pessoas_cegas_congenitas_Parte2.mp3','A multissensorialidade de pessoas cegas congênitas — Parte 2','s4a20p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a21" onclick="playSingle('Secao_4_Artigo_21_Autoeficacia_fundamentos_e_aplicacoes.mp3','Autoeficácia: fundamentos e aplicações','s4a21')">
+    <div class="article-pg">226</div>
+    <div class="article-body">
+      <div class="article-title">Autoeficácia: fundamentos e aplicações</div>
+      <div class="article-authors">Ingrid de Lima Hernandes e Fraulein Vidigal de Paula</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a22" onclick="playSingle('Secao_4_Artigo_22_O_impacto_da_conversacao_no_desenvolvimento.mp3','O impacto da conversação no desenvolvimento da produção oral em sala de aula','s4a22')">
+    <div class="article-pg">232</div>
+    <div class="article-body">
+      <div class="article-title">O impacto da conversação no desenvolvimento da produção oral em sala de aula</div>
+      <div class="article-authors">Mônica Maria Soares Santos e Valissóvia Felizardo Alexandre Paiva</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a23" onclick="playSingle('Secao_4_Artigo_23_Metodologias_ativas_e_aprendizagem_criativa.mp3','Metodologias ativas e aprendizagem criativa','s4a23')">
+    <div class="article-pg">238</div>
+    <div class="article-body">
+      <div class="article-title">Metodologias ativas e aprendizagem criativa</div>
+      <div class="article-authors">Priscila Ferreira de Alécio</div>
+    </div>
+  </div>
+
+  <div class="article clickable" id="s4a24" onclick="playSingle('Secao_4_Artigo_24_Linguagem_e_ensino_proposta_de_pratica_pedagogica.mp3','Linguagem e ensino: proposta de prática pedagógica para a diversidade linguística','s4a24')">
+    <div class="article-pg">243</div>
+    <div class="article-body">
+      <div class="article-title">Linguagem e ensino: proposta de prática pedagógica voltada para a diversidade linguística na sala de aula</div>
+      <div class="article-authors">Elannia Cristhina Idelfonso Lins</div>
+    </div>
+  </div>
+
+  <div class="article" id="s4a25">
+    <div class="article-pg">249</div>
+    <div class="article-body">
+      <div class="article-title">Storytelling no ensino de língua portuguesa e suas metáforas</div>
+      <div class="article-authors">Diana de Jesus Ribeiro</div>
+      <div class="parts">
+        <button class="btn-part" id="s4a25p1" onclick="playPart('Secao_4_Artigo_25_Storytelling_no_ensino_de_lingua_portuguesa_Parte1.mp3','Storytelling no ensino de língua portuguesa — Parte 1','s4a25p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s4a25p2" onclick="playPart('Secao_4_Artigo_25_Storytelling_no_ensino_de_lingua_portuguesa_Parte2.mp3','Storytelling no ensino de língua portuguesa — Parte 2','s4a25p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="article" id="s4a26">
+    <div class="article-pg">257</div>
+    <div class="article-body">
+      <div class="article-title">Lacan e a pulsão escópica no Estallido Social chileno: o desejo usurpado das vítimas de trauma ocular</div>
+      <div class="article-authors">Monique Santana de Oliveira Sousa</div>
+      <div class="parts">
+        <button class="btn-part" id="s4a26p1" onclick="playPart('Secao_4_Artigo_26_Lacan_e_a_pulsao_escopica_Parte1.mp3','Lacan e a pulsão escópica — Parte 1','s4a26p1')">▶ Parte 1</button>
+        <button class="btn-part" id="s4a26p2" onclick="playPart('Secao_4_Artigo_26_Lacan_e_a_pulsao_escopica_Parte2.mp3','Lacan e a pulsão escópica — Parte 2','s4a26p2')">▶ Parte 2</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Sobre os Autores ───────────────────────────────────── -->
+  <hr class="section-divider" style="margin-top:28px">
+  <div class="entry-special" id="e-autores" onclick="playSingle('99_Sobre_os_Autores.mp3','Sobre os autores','e-autores')" style="margin-top:10px">
+    <div>
+      <div class="title">Sobre os autores</div>
+      <div class="authors">Perfis dos colaboradores do V LinCog</div>
+    </div>
+    <span class="play-arrow">▶</span>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+const audio = document.getElementById('main-audio');
+const nowPlaying = document.getElementById('now-playing');
+let activeId = null;
+
+function clearActive() {
+  if (!activeId) return;
+  const el = document.getElementById(activeId);
+  if (el) {
+    el.classList.remove('playing');
+    // botões de parte
+    el.querySelectorAll('.btn-part').forEach(b => b.classList.remove('playing'));
+  }
+  // seção
+  document.querySelectorAll('.btn-section.playing').forEach(b => b.classList.remove('playing'));
+  // especial
+  document.querySelectorAll('.entry-special.playing').forEach(b => b.classList.remove('playing'));
+}
+
+function playSingle(file, title, id) {
+  clearActive();
+  activeId = id;
+  const el = document.getElementById(id);
+  if (el) el.classList.add('playing');
+  audio.src = 'audio_gerado/' + file;
+  nowPlaying.textContent = '▶  ' + title;
+  audio.play();
+}
+
+function playPart(file, title, btnId) {
+  clearActive();
+  activeId = btnId;
+  const btn = document.getElementById(btnId);
+  if (btn) btn.classList.add('playing');
+  audio.src = 'audio_gerado/' + file;
+  nowPlaying.textContent = '▶  ' + title;
+  audio.play();
+}
+
+audio.addEventListener('ended', () => {
+  nowPlaying.textContent = '— fim do áudio —';
+  clearActive();
+  activeId = null;
+});
+</script>
+</body>
+</html>
