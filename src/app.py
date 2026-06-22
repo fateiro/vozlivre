@@ -4,8 +4,11 @@ import glob
 import zipfile
 import traceback
 import threading
+from pathlib import Path
 from process_pdf import process_pdf
 from process_tts import process_text
+
+ROOT = Path(__file__).resolve().parent.parent
 
 app = Flask(__name__)
 app.config['JSON_AS_ASCII'] = False
@@ -27,7 +30,7 @@ def _run_processing(filename, test_mode):
         process_pdf(filename, test_mode=test_mode, progress_callback=progress)
 
         _set_status(step="Processando texto para TTS...")
-        txt_files = sorted(glob.glob("*_TTS.txt"))
+        txt_files = sorted(glob.glob(str(ROOT / "texts" / "*_TTS.txt")))
         processed_files = []
         for f in txt_files:
             if '_Processado' not in f:
@@ -37,7 +40,8 @@ def _run_processing(filename, test_mode):
                     processed_files.append(out_path)
 
         _set_status(step="Gerando arquivo ZIP...")
-        zip_filename = "resultado_audiobook.zip"
+        zip_filename = str(ROOT / "output" / "resultado_audiobook.zip")
+        (ROOT / "output").mkdir(exist_ok=True)
         if os.path.exists(zip_filename):
             os.remove(zip_filename)
 
@@ -77,7 +81,8 @@ def upload_file():
         return jsonify({'error': 'Apenas arquivos PDF são aceitos'}), 400
 
     test_mode = request.form.get('test_mode', 'false') == 'true'
-    filename = "uploaded_livro.pdf"
+    (ROOT / "source").mkdir(exist_ok=True)
+    filename = str(ROOT / "source" / "uploaded_livro.pdf")
     file.save(filename)
 
     _set_status(step="Iniciando processamento...", done=False, success=False, error=None, download_url=None)
@@ -96,7 +101,7 @@ def status():
 
 @app.route('/download')
 def download():
-    zip_filename = "resultado_audiobook.zip"
+    zip_filename = str(ROOT / "output" / "resultado_audiobook.zip")
     if os.path.exists(zip_filename):
         return send_file(zip_filename, as_attachment=True, download_name="livro_processado_tts.zip")
     return "File not found", 404

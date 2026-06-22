@@ -11,8 +11,8 @@ import sys
 from pathlib import Path
 
 # Diretório do projeto
-ROOT = Path(__file__).resolve().parent
-DEFAULT_KEY = ROOT / "audiobook-494618-b2c3e0fb1afc.json"
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_KEY = ROOT / "credentials" / "audiobook-494618-b2c3e0fb1afc.json"
 
 # API: entrada até 5000 bytes UTF-8. Dividir por ~4500 caracteres e garantir bytes <= 5000.
 MAX_API_BYTES = 5000
@@ -228,6 +228,8 @@ def main() -> None:
     if args.file:
         candidate = Path(args.file)
         if not candidate.is_file():
+            candidate = ROOT / "texts" / args.file
+        if not candidate.is_file():
             candidate = ROOT / args.file
         if not candidate.is_file():
             print(
@@ -237,7 +239,7 @@ def main() -> None:
             sys.exit(1)
         files = [str(candidate.resolve())]
     else:
-        pattern = str(ROOT / "*_TTS_Processado.txt")
+        pattern = str(ROOT / "texts" / "*_TTS_Processado.txt")
         files = sorted(glob.glob(pattern))
         if args.max_files and args.max_files > 0:
             files = files[: args.max_files]

@@ -4,6 +4,10 @@
 
 # ── Conteúdo gerado / protegido ───────────────────────────────────────────────
 audio_gerado/
+texts/
+source/
+credentials/
+output/
 *_TTS_Processado.txt
 *_TTS.txt
 *.pdf

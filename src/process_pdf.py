@@ -4,7 +4,10 @@ import os
 import glob
 import statistics
 import unicodedata
+from pathlib import Path
 from phonetics import PHONETICS, apply_phonetics, generate_glossario
+
+ROOT = Path(__file__).resolve().parent.parent
 
 ARTICLES_MAP = [
     {"anchor": "Apresentação geral", "filename": "00_Apresentacao_Geral"},
@@ -147,7 +150,8 @@ def process_pdf(pdf_path, test_mode=False, progress_callback=None):
         if progress_callback:
             progress_callback(msg)
 
-    for f in glob.glob("*_TTS*.txt"):
+    (ROOT / "texts").mkdir(exist_ok=True)
+    for f in glob.glob(str(ROOT / "texts" / "*_TTS*.txt")):
         try: os.remove(f)
         except: pass
 
@@ -313,7 +317,7 @@ def process_pdf(pdf_path, test_mode=False, progress_callback=None):
             
         for idx_part, part_text in enumerate(parts):
             suffix = f"_Parte{idx_part+1}" if len(parts) > 1 else ""
-            out_name = f"{section_indices[i]['filename']}{suffix}_TTS.txt"
+            out_name = ROOT / "texts" / f"{section_indices[i]['filename']}{suffix}_TTS.txt"
             with open(out_name, "w", encoding="utf-8") as f:
                 f.write(part_text)
 
@@ -323,5 +327,5 @@ def process_pdf(pdf_path, test_mode=False, progress_callback=None):
 
 if __name__ == "__main__":
     print(f"---- INICIANDO NLP EXTRACTION (MODO ÂNCORAS ABSOLUTAS) ----")
-    process_pdf("c:/Projeto_Audiobook/Livro.pdf")
+    process_pdf(str(ROOT / "source" / "Livro.pdf"))
     print("---- SUCESSO: ARQUIVOS PRONTOS! ----")

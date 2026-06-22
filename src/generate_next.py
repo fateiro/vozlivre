@@ -17,7 +17,7 @@ from phonetics import apply_phonetics
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "audio_gerado"
 
 
@@ -141,8 +141,8 @@ def _build_queue() -> list[dict]:
             queue.append({"txt": None, "mp3": mp3, "label": anchor[:0] + texto.title(), "anchor": texto, "titulo_texto": texto})
 
         # Verifica se existem versões Parte1/Parte2
-        parts = sorted(ROOT.glob(f"{base}_Parte*_TTS_Processado.txt"))
-        single = ROOT / f"{base}_TTS_Processado.txt"
+        parts = sorted((ROOT / "texts").glob(f"{base}_Parte*_TTS_Processado.txt"))
+        single = ROOT / "texts" / f"{base}_TTS_Processado.txt"
 
         if parts:
             for p in parts:
@@ -163,7 +163,7 @@ def _build_queue() -> list[dict]:
 def main():
     OUT_DIR.mkdir(exist_ok=True)
 
-    creds = ROOT / "audiobook-494618-b2c3e0fb1afc.json"
+    creds = ROOT / "credentials" / "audiobook-494618-b2c3e0fb1afc.json"
     if creds.exists():
         os.environ.setdefault("GOOGLE_APPLICATION_CREDENTIALS", str(creds))
 

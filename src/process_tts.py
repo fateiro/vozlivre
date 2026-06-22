@@ -2,6 +2,9 @@ import re
 import sys
 import glob
 import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 # Token URL: palavra, dígito, ponto, hífen, %, /, colchetes – tudo que aparece em URLs
 _URL_TOKEN = r'[\w.\-/%\[\]]+'
@@ -121,7 +124,7 @@ def process_text(filepath):
         print(f"Could not remove {filepath}: {e}")
 
 if __name__ == "__main__":
-    files = glob.glob(r'c:\Projeto_Audiobook\*_TTS.txt')
+    files = glob.glob(str(ROOT / "texts" / "*_TTS.txt"))
     for f in files:
         if '_Processado' not in f:
             process_text(f)

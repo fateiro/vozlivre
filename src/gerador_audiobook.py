@@ -18,9 +18,9 @@ import fitz
 
 from process_pdf import clean_hyphenation, reconstruct_paragraphs
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 OUT_FILE = ROOT / "LIVRO_RECONSTRUIDO_SSML.txt"
-DEFAULT_PDF = ROOT / "Livro.pdf"
+DEFAULT_PDF = ROOT / "source" / "Livro.pdf"
 
 # Mesmos títulos / rodapés do process_pdf (linhas a ignorar ao cruzar páginas)
 SKIP_PHRASES = {

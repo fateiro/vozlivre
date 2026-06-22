@@ -17,7 +17,9 @@ import re
 import glob
 import os
 import sys
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, os.path.dirname(__file__))
 from phonetics import apply_phonetics
 from process_tts import _remove_urls
@@ -41,7 +43,7 @@ def patch_file(path: str) -> bool:
 
 
 if __name__ == "__main__":
-    files = sorted(glob.glob(r'c:\Projeto_Audiobook\*_TTS_Processado.txt'))
+    files = sorted(glob.glob(str(ROOT / "texts" / "*_TTS_Processado.txt")))
     if not files:
         print("Nenhum arquivo *_TTS_Processado.txt encontrado.")
         sys.exit(1)

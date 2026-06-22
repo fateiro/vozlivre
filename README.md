@@ -17,17 +17,17 @@ A produção de audiobooks de qualidade para textos acadêmicos em português br
 ## Arquitetura do pipeline
 
 ```
-PDF  ──►  process_pdf.py  ──►  *_TTS.txt
-                                    │
-                               process_tts.py  ◄──  phonetics.py
-                                    │
-                           *_TTS_Processado.txt
-                                    │
-                           gcp_tts_audiobook.py
-                                    │
-                            audio_gerado/*.mp3
-                                    │
-                         index_audiobook.html  (índice interativo)
+source/Livro.pdf  ──►  src/process_pdf.py  ──►  texts/*_TTS.txt
+                                                        │
+                                          src/process_tts.py  ◄──  src/phonetics.py
+                                                        │
+                                              texts/*_TTS_Processado.txt
+                                                        │
+                                          src/gcp_tts_audiobook.py
+                                                        │
+                                               audio_gerado/*.mp3
+                                                        │
+                                            index_audiobook.html  (índice interativo)
 ```
 
 ---
@@ -50,30 +50,30 @@ export GOOGLE_APPLICATION_CREDENTIALS="/caminho/para/credenciais.json"
 ### 1. Extração do PDF
 
 ```bash
-python process_pdf.py Livro.pdf
+python src/process_pdf.py
 ```
 
-Gera um arquivo `*_TTS.txt` por artigo/capítulo, com tratamento de hifenização, remoção de cabeçalhos/rodapés, normalização de espaçamento e identificação de estrutura de seções.
+Lê `source/Livro.pdf` e gera um arquivo `texts/*_TTS.txt` por artigo/capítulo, com tratamento de hifenização, remoção de cabeçalhos/rodapés e identificação de estrutura de seções.
 
 ### 2. Normalização do texto
 
 ```bash
-python process_tts.py
+python src/process_tts.py
 ```
 
-Aplica as regras fonéticas definidas em `phonetics.py`, remove URLs, normaliza pontuação e gera os arquivos `*_TTS_Processado.txt` prontos para síntese.
+Aplica as regras fonéticas definidas em `src/phonetics.py`, remove URLs, normaliza pontuação e gera os arquivos `texts/*_TTS_Processado.txt` prontos para síntese.
 
 ### 3. Síntese de voz
 
 ```bash
 # Todos os artigos
-python gcp_tts_audiobook.py
+python src/gcp_tts_audiobook.py
 
 # Artigo específico
-python gcp_tts_audiobook.py --file Nome_TTS_Processado.txt
+python src/gcp_tts_audiobook.py --file Nome_TTS_Processado.txt
 
 # Forçar regeneração
-python gcp_tts_audiobook.py --force
+python src/gcp_tts_audiobook.py --force
 ```
 
 Os arquivos de áudio são salvos em `audio_gerado/`.
@@ -83,7 +83,7 @@ Os arquivos de áudio são salvos em `audio_gerado/`.
 Para atualizar textos já processados sem reprocessar o PDF:
 
 ```bash
-python patch_existing_files.py
+python src/patch_existing_files.py
 ```
 
 ### 5. Índice interativo
@@ -110,24 +110,34 @@ Fonte única e editável de todas as correções de pronúncia. Organizado por c
 ## Estrutura do projeto
 
 ```
-├── phonetics.py              # glossário fonético (fonte única de regras)
-├── process_pdf.py            # etapa 1 — extração e estruturação do PDF
-├── process_tts.py            # etapa 2 — normalização linguística
-├── gcp_tts_audiobook.py      # etapa 3 — síntese de voz (Google Cloud TTS)
-├── patch_existing_files.py   # atualização incremental de regras fonéticas
-├── generate_next.py          # geração sequencial de artigos
-├── gerador_audiobook.py      # orquestrador do pipeline completo
-├── app.py                    # interface web (Flask)
+├── README.md
+├── LICENSE
+├── requirements.txt
 ├── index_audiobook.html      # índice HTML interativo do audiobook
-├── templates/
-│   └── index.html            # template da interface web
+├── Run_Audiobook_Web.bat     # atalho para interface web (Windows)
+│
+├── src/                      # código-fonte do pipeline
+│   ├── phonetics.py          # glossário fonético (fonte única de regras)
+│   ├── process_pdf.py        # etapa 1 — extração e estruturação do PDF
+│   ├── process_tts.py        # etapa 2 — normalização linguística
+│   ├── gcp_tts_audiobook.py  # etapa 3 — síntese de voz (Google Cloud TTS)
+│   ├── patch_existing_files.py  # atualização incremental de regras fonéticas
+│   ├── generate_next.py      # geração sequencial de artigos
+│   ├── gerador_audiobook.py  # orquestrador do pipeline completo
+│   ├── app.py                # interface web (Flask)
+│   └── templates/
+│       └── index.html        # template da interface web
+│
 ├── scripts/                  # utilitários e ferramentas auxiliares
-│   ├── test_pronuncia.py     # teste comparativo de variações fonéticas
-│   ├── extract_words.py      # extração de vocabulário para análise
-│   ├── find_romans.py        # detecção de numerais romanos no texto
-│   └── ...
+│   ├── test_pronuncia.py
+│   ├── extract_words.py
+│   └── find_romans.py
+│
 ├── audio_gerado/             # MP3s gerados (não versionados)
-└── requirements.txt
+├── texts/                    # TXTs intermediários do pipeline (não versionados)
+├── source/                   # PDF original (não versionado)
+├── credentials/              # chave GCP (não versionada — NUNCA commitar)
+└── output/                   # arquivos ZIP gerados (não versionados)
 ```
 
 ---
@@ -135,7 +145,7 @@ Fonte única e editável de todas as correções de pronúncia. Organizado por c
 ## Interface web
 
 ```bash
-python app.py
+python src/app.py
 ```
 
 Acesse `http://localhost:5000` para processar novos PDFs pela interface gráfica.
