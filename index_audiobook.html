@@ -235,6 +235,53 @@ body {
   border-top: 1px solid #d9cdb8;
   margin: 6px 0;
 }
+
+/* ── Campo de anotação ── */
+.note-area {
+  display: none;
+  margin: 2px 0 8px 44px;
+  padding: 9px 11px 7px;
+  background: #fffbf0;
+  border: 1px solid #e8d9a0;
+  border-left: 3px solid #c9a96e;
+  border-radius: 0 6px 6px 0;
+  animation: fadeIn 0.18s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.note-area label {
+  display: block;
+  font-size: 0.70rem;
+  color: #8b6914;
+  font-family: Arial, sans-serif;
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
+}
+
+.note-area textarea {
+  width: 100%;
+  min-height: 54px;
+  resize: vertical;
+  border: 1px solid #d9cdb8;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+  font-family: Georgia, serif;
+  color: #2c2517;
+  background: #fffef8;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.note-area textarea:focus { border-color: #c9a96e; }
+
+.note-saved {
+  font-size: 0.66rem;
+  color: #c9a96e;
+  text-align: right;
+  margin-top: 3px;
+  font-family: Arial, sans-serif;
+  min-height: 1em;
+}
 </style>
 </head>
 <body>
@@ -767,33 +814,67 @@ function clearActive() {
   const el = document.getElementById(activeId);
   if (el) {
     el.classList.remove('playing');
-    // botões de parte
     el.querySelectorAll('.btn-part').forEach(b => b.classList.remove('playing'));
   }
-  // seção
   document.querySelectorAll('.btn-section.playing').forEach(b => b.classList.remove('playing'));
-  // especial
   document.querySelectorAll('.entry-special.playing').forEach(b => b.classList.remove('playing'));
+}
+
+function hideAllNotes() {
+  document.querySelectorAll('.note-area').forEach(n => n.style.display = 'none');
+}
+
+function getOrCreateNoteArea(anchorId, file) {
+  const noteId = 'note-box-' + anchorId;
+  let noteEl = document.getElementById(noteId);
+  if (!noteEl) {
+    noteEl = document.createElement('div');
+    noteEl.id = noteId;
+    noteEl.className = 'note-area';
+    const saved = localStorage.getItem('vnote_' + file) || '';
+    noteEl.innerHTML =
+      '<label>✏️ Anotação sobre este áudio (salvo no seu navegador)</label>' +
+      '<textarea placeholder="Ex: pronúncia errada em 1:30 · nome incorreto no minuto 2...">' +
+      saved.replace(/</g,'&lt;') + '</textarea>' +
+      '<div class="note-saved" id="note-saved-' + anchorId + '"></div>';
+    noteEl.querySelector('textarea').addEventListener('input', function() {
+      localStorage.setItem('vnote_' + file, this.value);
+      const ind = document.getElementById('note-saved-' + anchorId);
+      if (ind) { ind.textContent = 'salvo ✓'; setTimeout(() => { ind.textContent = ''; }, 1600); }
+    });
+    const anchor = document.getElementById(anchorId);
+    if (anchor) anchor.insertAdjacentElement('afterend', noteEl);
+  }
+  return noteEl;
 }
 
 function playSingle(file, title, id) {
   clearActive();
+  hideAllNotes();
   activeId = id;
   const el = document.getElementById(id);
   if (el) el.classList.add('playing');
   audio.src = 'audio_gerado/' + file;
   nowPlaying.textContent = '▶  ' + title;
   audio.play();
+  if (el && !el.classList.contains('btn-section')) {
+    getOrCreateNoteArea(id, file).style.display = 'block';
+  }
 }
 
 function playPart(file, title, btnId) {
   clearActive();
+  hideAllNotes();
   activeId = btnId;
   const btn = document.getElementById(btnId);
   if (btn) btn.classList.add('playing');
   audio.src = 'audio_gerado/' + file;
   nowPlaying.textContent = '▶  ' + title;
   audio.play();
+  const parentArticle = btn ? btn.closest('.article') : null;
+  if (parentArticle) {
+    getOrCreateNoteArea(parentArticle.id, file).style.display = 'block';
+  }
 }
 
 audio.addEventListener('ended', () => {
